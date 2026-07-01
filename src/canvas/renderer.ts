@@ -40,6 +40,7 @@ export class CanvasRenderer {
   private hostHeight = 600;
   private canvasContentWidth = 1440;
   private canvasContentHeight = 900;
+  private contentOffsetX = 0;
 
   constructor(callbacks: RendererCallbacks) {
     this.callbacks = callbacks;
@@ -124,9 +125,12 @@ export class CanvasRenderer {
         this.createNode(node);
       }
     }
-    // Update content height for viewport
+    // Update content dimensions for viewport
     const root = graph.nodes[graph.rootId];
-    if (root) this.canvasContentHeight = root.height;
+    if (root) {
+      this.canvasContentWidth = root.width;
+      this.canvasContentHeight = root.height;
+    }
     this.applyViewport();
   }
 

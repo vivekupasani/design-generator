@@ -225,6 +225,7 @@ button { font-family: inherit; }
 /* -------------------- Canvas -------------------- */
 .canvas-wrap { position: relative; min-width: 0; min-height: 0; }
 .canvas-host { position: absolute; inset: 0; overflow: hidden; }
+.canvas-host.grabbing { cursor: grabbing !important; }
 .canvas-grid {
   position: absolute; inset: 0;
   background-image:

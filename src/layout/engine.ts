@@ -16,6 +16,7 @@ import type {
 } from "@/types/scene";
 
 export const CANVAS_WIDTH = 1440;
+export const PAGE_GAP = 80;
 const PAD_X = 80;
 const SECTION_GAP = 16;
 
@@ -540,4 +541,49 @@ function layoutFooter(ctx: Ctx, parent: SceneNode, s: FooterSpec): number {
     entrance: entrance("fade", 600, 400), entranceStart: start,
   }));
   return H;
+}
+
+export function buildMultiPageSceneGraph(specs: PageSpec[]): SceneGraph {
+  const graphs: SceneGraph[] = [];
+
+  for (let i = 0; i < specs.length; i++) {
+    const graph = buildSceneGraph(specs[i]);
+    const offsetX = i * (CANVAS_WIDTH + PAGE_GAP);
+    for (const id of graph.order) {
+      graph.nodes[id].x += offsetX;
+    }
+    if (graph.nodes[graph.rootId]) {
+      graph.nodes[graph.rootId].name = `Page ${i + 1}`;
+    }
+    graphs.push(graph);
+  }
+
+  const allNodes: Record<string, SceneNode> = {};
+  const allOrder: string[] = [];
+  let maxHeight = 0;
+
+  for (const g of graphs) {
+    Object.assign(allNodes, g.nodes);
+    allOrder.push(...g.order);
+    maxHeight = Math.max(maxHeight, g.nodes[g.rootId]?.height ?? 0);
+  }
+
+  const wrapperId = `wrapper_${Math.random().toString(36).slice(2, 7)}`;
+  const totalWidth = specs.length * (CANVAS_WIDTH + PAGE_GAP) - PAGE_GAP;
+  const extraPad = 80;
+
+  allNodes[wrapperId] = {
+    id: wrapperId,
+    type: "frame",
+    name: "Pages",
+    x: 0, y: 0,
+    width: totalWidth,
+    height: maxHeight + extraPad,
+    opacity: 1, visible: true, locked: false, rotation: 0, scale: 1,
+    children: graphs.map((g) => g.rootId),
+    fill: 0x000000, fillAlpha: 0,
+  };
+  allOrder.unshift(wrapperId);
+
+  return { rootId: wrapperId, nodes: allNodes, order: allOrder };
 }

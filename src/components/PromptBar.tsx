@@ -2,16 +2,18 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { Sparkles, Loader2 } from "lucide-react";
 import { getAIProvider } from "@/ai/gemini";
-import { buildSceneGraph } from "@/layout/engine";
+import { buildMultiPageSceneGraph } from "@/layout/engine";
 import { useSceneStore } from "@/stores/sceneStore";
 import { useGenerationStore } from "@/stores/generationStore";
 import { useSelectionStore } from "@/stores/selectionStore";
+import type { PageSpec } from "@/types/scene";
 
 const SUGGESTIONS = [
   "A minimalist landing page for an AI note-taking app called Nova",
-  "SaaS analytics dashboard homepage for Prism",
+  "SaaS dashboard homepage for Prism",
   "Bold marketing site for a running shoe brand called Meridian",
   "Fintech landing page for a modern banking app called Ledger",
+  "Build 3 pages for a startup called Arlo – landing, about, and contact",
 ];
 
 export function PromptBar() {
@@ -33,19 +35,30 @@ export function PromptBar() {
     setStep("Planning layout…");
     try {
       const provider = getAIProvider();
-      const spec = await provider.generatePage(prompt);
-      setStatus("designing");
-      setStep("Composing sections…");
-      // Simulate progressive reveal by revealing one section at a time.
-      // The layout engine already assigns staggered `entranceStart` values.
-      // We reveal sections by cloning the spec and appending sections gradually.
-      for (let i = 1; i <= spec.sections.length; i++) {
-        const partial = { ...spec, sections: spec.sections.slice(0, i) };
-        const graph = buildSceneGraph(partial);
-        setGraph(graph);
-        setStep(`Designing ${spec.sections[i - 1].type}…`);
-        await sleep(650);
+      const pageCount = parsePageCount(prompt);
+      const cleanPrompt = prompt.replace(/\d+\s*pages?\b/gi, "").trim();
+
+      const specs: PageSpec[] = [];
+      for (let p = 0; p < pageCount; p++) {
+        const pagePrompt = pageCount > 1
+          ? `Design page ${p + 1} of ${pageCount} for a website about: ${cleanPrompt}. Make it distinct and complementary.`
+          : prompt;
+        const spec = await provider.generatePage(pagePrompt);
+        specs.push(spec);
       }
+
+      setStatus("designing");
+      setStep("Composing pages…");
+
+      // Progressive reveal: reveal pages one by one
+      for (let p = 1; p <= specs.length; p++) {
+        const partialSpecs = specs.slice(0, p);
+        const graph = buildMultiPageSceneGraph(partialSpecs);
+        setGraph(graph);
+        setStep(`Designing page ${p}…`);
+        await sleep(800);
+      }
+
       setStatus("done");
       setStep("Done");
     } catch (e) {
@@ -113,4 +126,12 @@ export function PromptBar() {
 
 function sleep(ms: number) {
   return new Promise((r) => setTimeout(r, ms));
+}
+
+function parsePageCount(prompt: string): number {
+  const match = prompt.match(/(\d+)\s*pages?\b/i);
+  if (match) {
+    return Math.max(1, Math.min(parseInt(match[1], 10), 10));
+  }
+  return 1;
 }

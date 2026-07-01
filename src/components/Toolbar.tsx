@@ -2,7 +2,7 @@ import { MousePointer2, Hand, ZoomIn, ZoomOut, Maximize2, Wand2 } from "lucide-r
 import { useUIStore } from "@/stores/uiStore";
 
 export function Toolbar() {
-  const { zoom, setZoom, fitToView } = useUIStore();
+  const { zoom, setZoom, fitToView, tool, setTool } = useUIStore();
   return (
     <div className="toolbar">
       <div className="toolbar-left">
@@ -15,8 +15,8 @@ export function Toolbar() {
         </div>
         <div className="divider" />
         <div className="tool-group">
-          <button className="tool active" title="Select"><MousePointer2 size={16} /></button>
-          <button className="tool" title="Pan"><Hand size={16} /></button>
+          <button className={`tool ${tool === "cursor" ? "active" : ""}`} onClick={() => setTool("cursor")} title="Select"><MousePointer2 size={16} /></button>
+          <button className={`tool ${tool === "hand" ? "active" : ""}`} onClick={() => setTool("hand")} title="Pan"><Hand size={16} /></button>
         </div>
       </div>
 
